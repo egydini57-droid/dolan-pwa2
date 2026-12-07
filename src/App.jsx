@@ -141,7 +141,7 @@ function useTheme() {
 }
 
 /* ---------- Komponen ---------- */
-function Header({ page, setPage, isDark, toggleTheme }) {
+function Header({ page, setPage, isDark, toggleTheme, profile }) {
   return (
     <header className="top">
       <div className="top__in">
@@ -169,10 +169,10 @@ function Header({ page, setPage, isDark, toggleTheme }) {
             {isDark ? "Mode terang" : "Mode gelap"}
           </button>
           <div className="me__txt">
-            <b>[Nama Guru]</b>
+            <b>{profile.name || "Nama Guru"}</b>
             <span>Matematika · SMA</span>
           </div>
-          <div className="avatar">RZ</div>
+          <div className="avatar">{profile.photo ? <img src={profile.photo} alt={`Foto profil ${profile.name}`} /> : (profile.name || "RZ").split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</div>
         </div>
       </div>
     </header>
@@ -456,24 +456,61 @@ function Invites() {
   );
 }
 
-function Placeholder({ title, onBack }) {
-  return (
-    <section className="card empty">
-      <h1>{title}</h1>
-      <p className="muted">Halaman ini belum dibuat. Untuk sekarang, semua fitur ada di Beranda.</p>
-      <button className="btn btn--yellow" type="button" onClick={onBack}>
-        Kembali ke Beranda
-      </button>
-    </section>
-  );
+const SEED_SESSIONS = [
+  { code: "DLN-4821", kelas: "XI IPA 2", template: "Speed Clash", bab: "Barisan dan deret", status: "Selesai", waktu: "Hari ini · 09.30", peserta: 28, rata: 84 },
+  { code: "DLN-3196", kelas: "X IPA 1", template: "Territory Grid", bab: "Fungsi", status: "Berlangsung", waktu: "Hari ini · 10.15", peserta: 24, rata: 72 },
+  { code: "DLN-7610", kelas: "XI IPA 1", template: "Speed Clash", bab: "Eksponen dan logaritma", status: "Selesai", waktu: "Kemarin · 13.00", peserta: 30, rata: 79 },
+];
+
+function PageHeading({ eyebrow, title, desc, action }) {
+  return <div className="page-heading"><div><span className="tag">{eyebrow}</span><h1>{title}</h1><p className="muted">{desc}</p></div>{action}</div>;
 }
+
+function SessionsPage({ onCreate, sessions, onToast }) {
+  const [filter, setFilter] = useState("Semua");
+  const visible = sessions.filter((s) => filter === "Semua" || s.status === filter);
+  return <div className="management-page">
+    <PageHeading eyebrow="Ruang permainan" title="Sesi game" desc="Kelola sesi kelas, pantau peserta, dan buka kembali hasil permainan." action={<button className="btn btn--yellow" onClick={onCreate}>+ Buat sesi game</button>} />
+    <div className="mini-stats"><div className="card"><span className="muted">Sesi bulan ini</span><b>12</b><small>↑ 3 dari bulan lalu</small></div><div className="card"><span className="muted">Siswa bermain</span><b>286</b><small>Di 8 kelas</small></div><div className="card"><span className="muted">Rata-rata kelas</span><b>78%</b><small>+6% dari sesi pertama</small></div></div>
+    <section className="card table-card"><div className="section-heading"><div><h2>Riwayat sesi</h2><span className="muted">Sesi terbaru untuk kelas Anda</span></div><div className="chips">{["Semua", "Berlangsung", "Selesai"].map(x=><button key={x} className={`chip${filter===x?" is-on":""}`} onClick={()=>setFilter(x)}>{x}</button>)}</div></div>
+      <div className="table-scroll"><table className="data-table"><thead><tr><th>Sesi</th><th>Kelas</th><th>Mode game</th><th>Peserta</th><th>Rata-rata</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{visible.map(s=><tr key={s.code}><td><b>{s.bab}</b><small>{s.waktu} · {s.code}</small></td><td>{s.kelas}</td><td>{s.template}</td><td>{s.peserta} siswa</td><td>{s.rata}%</td><td><span className={`status ${s.status === "Selesai" ? "status--siap" : "status--draf"}`}>{s.status}</span></td><td><button className="link" onClick={()=>onToast(`${s.code} · ${s.kelas} · ${s.rata}% rata-rata`)}>{s.status === "Berlangsung" ? "Buka sesi" : "Lihat hasil"}</button></td></tr>)}</tbody></table></div>
+    </section>
+  </div>;
+}
+
+const START_STUDENTS = [{name:"Alya Putri",id:"24001",score:92,attendance:"Aktif"},{name:"Bima Pratama",id:"24002",score:84,attendance:"Aktif"},{name:"Citra Maharani",id:"24003",score:76,attendance:"Aktif"},{name:"Daffa Ramadhan",id:"24004",score:68,attendance:"Aktif"}];
+function ClassesPage({onToast}) {
+  const [selected,setSelected]=useState("XI IPA 2"); const [query,setQuery]=useState(""); const [students,setStudents]=useState(START_STUDENTS); const [adding,setAdding]=useState(false); const [name,setName]=useState(""); const [room,setRoom]=useState("XI IPA 2");
+  const shown=students.filter(s=>s.name.toLowerCase().includes(query.toLowerCase())||s.id.includes(query));
+  const add=()=>{if(!name.trim())return;setStudents([...students,{name:name.trim(),id:`24${String(students.length+1).padStart(3,"0")}`,score:0,attendance:"Baru"}]);setName("");setAdding(false);onToast("Siswa berhasil ditambahkan")};
+  return <div className="management-page"><PageHeading eyebrow="Komunitas kelas" title="Kelas & siswa" desc="Atur rombongan belajar dan pantau perkembangan siswa di kelas." action={<button className="btn btn--yellow" onClick={()=>setAdding(!adding)}>+ Tambah siswa</button>} />
+    <div className="class-layout"><aside className="card class-list"><div className="section-heading"><h2>Kelas saya</h2><button className="link" onClick={()=>onToast("Form kelas baru siap dibuat")}>+ Kelas</button></div>{["X IPA 1","X IPA 2","XI IPA 1","XI IPA 2","XII IPA 1"].map((x,i)=><button key={x} className={`class-option${selected===x?" is-on":""}`} onClick={()=>setSelected(x)}><span className="class-icon">{x.slice(0,1)}</span><span><b>{x}</b><small>{[28,26,30,28,25][i]} siswa · Matematika</small></span><span>›</span></button>)}</aside>
+    <section className="card student-card"><div className="section-heading"><div><h2>{selected}</h2><span className="muted">Semester Ganjil 2026/2027 · 28 siswa</span></div><button className="btn btn--sm btn--ghost" onClick={()=>onToast(`Kode undangan ${selected}: DOLAN26`)}>Bagikan kode</button></div>
+      {adding&&<div className="add"><input className="input" placeholder="Nama siswa baru" value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&add()}/><button className="btn btn--sm btn--yellow" onClick={add}>Simpan siswa</button></div>}
+      <div className="filter-row"><input className="input" placeholder="Cari nama atau nomor induk…" value={query} onChange={e=>setQuery(e.target.value)}/><select className="input input--sel" value={room} onChange={e=>setRoom(e.target.value)}><option>XI IPA 2</option><option>XI IPA 1</option></select></div>
+      <div className="table-scroll"><table className="data-table"><thead><tr><th>Nama siswa</th><th>Nomor induk</th><th>Rerata nilai</th><th>Kehadiran game</th></tr></thead><tbody>{shown.map(s=><tr key={s.id}><td><b>{s.name}</b></td><td>{s.id}</td><td><span className="grade-pill">{s.score}%</span></td><td><span className="status status--siap">{s.attendance}</span></td></tr>)}</tbody></table>{!shown.length&&<p className="muted">Tidak ada siswa yang cocok.</p>}</div>
+    </section></div></div>;
+}
+
+function ReportsPage(){const [period,setPeriod]=useState("7 hari terakhir");return <div className="management-page"><PageHeading eyebrow="Analitik pembelajaran" title="Laporan" desc="Ringkasan partisipasi dan pemahaman siswa dari sesi game." action={<select className="input input--sel" value={period} onChange={e=>setPeriod(e.target.value)}><option>7 hari terakhir</option><option>30 hari terakhir</option><option>Semester ini</option></select>} />
+  <div className="mini-stats"><div className="card"><span className="muted">Sesi dimainkan</span><b>12</b><small>di 5 kelas</small></div><div className="card"><span className="muted">Partisipasi siswa</span><b>89%</b><small>+8% dari periode sebelumnya</small></div><div className="card"><span className="muted">Rerata jawaban benar</span><b>78%</b><small>286 respons terkumpul</small></div></div>
+  <div className="report-grid"><section className="card"><div className="section-heading"><div><h2>Aktivitas sesi</h2><span className="muted">Jumlah sesi per hari · {period}</span></div></div><div className="bar-chart" aria-label="Grafik aktivitas sesi"><div className="bar-set">{[3,5,4,7,5,8,6].map((h,i)=><div key={i} className="bar-col"><span style={{height:`${h*10}%`}}></span><small>{["Sen","Sel","Rab","Kam","Jum","Sab","Min"][i]}</small></div>)}</div></div></section>
+  <section className="card"><h2>Pemahaman per materi</h2><div className="topic-list">{[["Barisan dan deret",82],["Fungsi",74],["Eksponen",68],["Peluang",91]].map(([t,n])=><div key={t} className="topic"><div><b>{t}</b><strong>{n}%</strong></div><div className="meter"><i style={{width:`${n}%`}}/></div></div>)}</div></section></div>
+  <section className="card report-insight"><span className="chip-ic tone-orange"><Icon name="star"/></span><div><h2>Materi yang perlu perhatian</h2><p>Nilai pada materi Eksponen paling rendah minggu ini. Coba tambahkan latihan bertahap sebelum sesi berikutnya.</p></div><span className="grade-pill">68% benar</span></section></div>}
+
+function SettingsPage({onToast, profile, onProfileChange}){const [name,setName]=useState(profile.name);const [school,setSchool]=useState(profile.school);const [email,setEmail]=useState(profile.email);const [photo,setPhoto]=useState(profile.photo);const [saved,setSaved]=useState(false);const updatePhoto=(event)=>{const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){onToast("Pilih berkas gambar untuk foto profil");return;}const reader=new FileReader();reader.onload=()=>{setPhoto(String(reader.result));setSaved(false)};reader.readAsDataURL(file)};const saveProfile=()=>{const next={name:name.trim()||"Nama Guru",school,email,photo};onProfileChange(next);setName(next.name);setSaved(true);onToast("Profil berhasil disimpan")};return <div className="management-page"><PageHeading eyebrow="Preferensi akun" title="Pengaturan" desc="Kelola profil guru dan preferensi pengalaman belajar." />
+  <div className="settings-grid"><section className="card"><h2>Profil guru</h2><p className="muted">Informasi yang ditampilkan pada ruang kelas Anda.</p><div className="profile-photo-row"><div className="profile-photo">{photo?<img src={photo} alt="Pratinjau foto profil"/>:(name||"RZ").split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase()}</div><div><b>Foto profil</b><small>Gunakan gambar JPG, PNG, atau format gambar lainnya.</small><label className="btn btn--sm btn--ghost upload-photo">Pilih foto<input type="file" accept="image/*" onChange={updatePhoto}/></label></div></div><div className="settings-fields"><label className="field"><span>Nama tampilan</span><input className="input" value={name} onChange={e=>{setName(e.target.value);setSaved(false)}}/></label><label className="field"><span>Email sekolah</span><input className="input" value={email} onChange={e=>{setEmail(e.target.value);setSaved(false)}}/></label><label className="field"><span>Nama sekolah</span><input className="input" value={school} onChange={e=>{setSchool(e.target.value);setSaved(false)}}/></label><button className="btn btn--yellow" onClick={saveProfile}>{saved?"Tersimpan ✓":"Simpan perubahan"}</button></div></section>
+  <section className="card"><h2>Preferensi belajar</h2><p className="muted">Sesuaikan pengalaman sesi game.</p><div className="preference"><div><b>Suara permainan</b><small>Efek suara saat siswa menjawab</small></div><Toggle initial/></div><div className="preference"><div><b>Ringkasan setelah sesi</b><small>Tampilkan hasil otomatis di akhir game</small></div><Toggle initial/></div><div className="preference"><div><b>Pengingat sesi</b><small>Ingatkan sebelum jadwal kelas dimulai</small></div><Toggle/></div></section></div></div>}
+function Toggle({initial=false}){const [on,setOn]=useState(initial);return <button role="switch" aria-checked={on} className={`toggle${on?" is-on":""}`} onClick={()=>setOn(!on)}><span/></button>}
 
 /* ---------- Halaman utama ---------- */
 export default function App() {
   const { isDark, toggle } = useTheme();
   const [page, setPage] = useState("beranda");
+  const [profile, setProfile] = useState(() => { try { return {name:"Nama Guru",school:"SMA Negeri 1",email:"guru@sekolah.sch.id",photo:"",...JSON.parse(localStorage.getItem("dolan-teacher-profile")||"{}")}; } catch { return {name:"Nama Guru",school:"SMA Negeri 1",email:"guru@sekolah.sch.id",photo:""}; } });
   const [activeMode, setActiveMode] = useState(null);
   const [toast, setToast] = useState("");
+  const [sessions, setSessions] = useState(SEED_SESSIONS);
 
   useEffect(() => {
     if (!toast) return;
@@ -485,13 +522,13 @@ export default function App() {
 
   const openCreateSession = () => setPage("buat-sesi");
 
-  const handleLaunch = (s) => setToast(`Sesi dibuat · kode ${s.code} · ${s.template}`);
+  const handleLaunch = (s) => { setSessions((all) => [{...s, bab:s.babShort.replace("Bab 3 · ", ""), status:"Berlangsung", waktu:"Baru saja", peserta:0, rata:0}, ...all]); setToast(`Sesi dibuat · kode ${s.code} · ${s.template}`); };
 
   const current = NAV.find((n) => n.id === page);
 
   return (
     <div className="app">
-      <Header page={page} setPage={setPage} isDark={isDark} toggleTheme={toggle} />
+      <Header page={page} setPage={setPage} isDark={isDark} toggleTheme={toggle} profile={profile} />
 
       <main className="main">
         {page === "buat-sesi" ? (
@@ -503,8 +540,14 @@ export default function App() {
           />
         ) : page === "bank" ? (
           <BankSoal onUseInSession={() => setPage("buat-sesi")} onToast={setToast} />
-        ) : page !== "beranda" ? (
-          <Placeholder title={current.label} onBack={() => setPage("beranda")} />
+        ) : page === "sesi" ? (
+          <SessionsPage onCreate={openCreateSession} sessions={sessions} onToast={setToast} />
+        ) : page === "kelas" ? (
+          <ClassesPage onToast={setToast} />
+        ) : page === "laporan" ? (
+          <ReportsPage />
+        ) : page === "atur" ? (
+          <SettingsPage onToast={setToast} profile={profile} onProfileChange={(next) => { setProfile(next); localStorage.setItem("dolan-teacher-profile", JSON.stringify(next)); }} />
         ) : (
           <div className="layout">
             <div className="col">
