@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 import BuatSesi from "./components/BuatSesi";
+import BankSoal from "./components/BankSoal";
 
 /* ---------- Data ---------- */
 const NAV = [
@@ -500,6 +501,8 @@ export default function App() {
             onBack={() => setPage("bank")}
             onLaunch={handleLaunch}
           />
+        ) : page === "bank" ? (
+          <BankSoal onUseInSession={() => setPage("buat-sesi")} onToast={setToast} />
         ) : page !== "beranda" ? (
           <Placeholder title={current.label} onBack={() => setPage("beranda")} />
         ) : (
