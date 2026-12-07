@@ -1,306 +1,550 @@
 import { useEffect, useState } from "react";
 import "./App.css";
+import BuatSesi from "./components/BuatSesi";
+import BankSoal from "./components/BankSoal";
+
+/* ---------- Data ---------- */
 const NAV = [
-    { label: "Beranda", href: "#beranda", icon: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/> },
-    { label: "Soal", href: "#bank", active: true, icon: <path d="M4 5h16M4 12h16M4 19h10"/> },
-    {
-        label: "Game",
-        href: "#sesi",
-        icon: (<>
-        <rect x="2" y="7" width="20" height="11" rx="5"/>
-        <path d="M7 12.5h4M9 10.5v4"/>
-      </>),
-    },
-    {
-        label: "Kelas",
-        href: "#kelas",
-        icon: (<>
-        <circle cx="9" cy="8" r="3.5"/>
-        <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>
-      </>),
-    },
-    { label: "Laporan", href: "#laporan", icon: <path d="M5 20V10M12 20V4M19 20v-7"/> },
-    {
-        label: "Atur",
-        href: "#pengaturan",
-        icon: (<>
-        <circle cx="12" cy="12" r="3"/>
-        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>
-      </>),
-    },
+  { id: "beranda", label: "Beranda", short: "Beranda" },
+  { id: "bank", label: "Bank soal", short: "Soal" },
+  { id: "sesi", label: "Sesi game", short: "Game" },
+  { id: "kelas", label: "Kelas & siswa", short: "Kelas" },
+  { id: "laporan", label: "Laporan", short: "Laporan" },
+  { id: "atur", label: "Pengaturan", short: "Atur" },
 ];
+
+const ICONS = {
+  beranda: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  bank: <path d="M4 5h16M4 12h16M4 19h10" />,
+  sesi: (
+    <>
+      <rect x="2" y="7" width="20" height="11" rx="5" />
+      <path d="M7 12.5h4M9 10.5v4" />
+    </>
+  ),
+  kelas: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" />
+    </>
+  ),
+  laporan: <path d="M5 20V10M12 20V4M19 20v-7" />,
+  atur: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" />
+    </>
+  ),
+  check: <path d="M5 12l5 5 9-10" />,
+  alert: <path d="M12 4l9 16H3zM12 10v4M12 17h.01" />,
+  screen: (
+    <>
+      <rect x="3" y="4" width="18" height="12" rx="2" />
+      <path d="M8 20h8M12 16v4" />
+    </>
+  ),
+  star: <path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z" />,
+  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+};
+
+function Icon({ name, size = 22 }) {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      {ICONS[name]}
+    </svg>
+  );
+}
+
 const STATS = [
-    { label: "Total soal · Bab 3 Barisan dan deret", value: "24", unit: "soal", percent: 100, color: "var(--vio)" },
-    { label: "Sudah direview · siap dipakai di game", value: "18", unit: "dari 24", percent: 75, color: "var(--cyn)" },
-    { label: "Soal HOTS · level C4–C6", value: "25", unit: "%", percent: 25, color: "var(--mag)" },
+  { id: 1, title: "Total soal", sub: "Bab 3 · Barisan dan deret", value: "24 soal", percent: 100, tone: "orange", icon: "bank" },
+  { id: 2, title: "Sudah direview", sub: "Siap dipakai di game", value: "18 dari 24", percent: 75, tone: "teal", icon: "check" },
+  { id: 3, title: "Soal HOTS", sub: "Level C4–C6", value: "25%", percent: 25, tone: "blue", icon: "star" },
 ];
-const LEADERBOARD = [
-    { name: "XI IPA 2", points: "1.240" },
-    { name: "X MIPA 1", points: "1.105" },
-    { name: "XI IPS 1", points: "980" },
-    { name: "XII IPA 3", points: "870" },
+
+const MODES = [
+  { id: "sc", code: "SC", title: "Speed Clash", desc: "Adu cepat menjawab benar. Cocok untuk pemanasan.", tone: "orange" },
+  { id: "tg", code: "TG", title: "Territory Grid", desc: "Tim merebut petak. Petak sulit bernilai lebih tinggi.", tone: "blue" },
 ];
-const QUESTIONS = [
-    { id: 1, level: "C2", text: "Suku ke-5 barisan aritmetika 3, 7, 11, … adalah?", type: "Pilihan ganda", seconds: 20, color: "var(--lem)" },
-    { id: 2, level: "C3", text: "Jumlah 10 suku pertama deret 2 + 4 + 6 + … adalah?", type: "Pilihan ganda", seconds: 30, color: "var(--cyn)" },
-    {
-        id: 3,
-        level: "C4",
-        text: "Tabungan naik Rp5.000 per minggu dari Rp20.000. Kapan mencapai Rp100.000?",
-        type: "Isian singkat",
-        seconds: 45,
-        color: "var(--mag)",
-        light: true,
-    },
-];
+
 const NOTICES = [
-    { id: 1, title: "Sesi selesai", detail: "Speed Clash · XI IPA 2", icon: "✓", color: "var(--cyn)" },
-    { id: 2, title: "6 soal perlu review", detail: "Hasil impor CSV Bab 3", icon: "!", color: "var(--ora)" },
-    { id: 3, title: "Smartboard terhubung", detail: "Ruang XI IPA 2", icon: "▭", color: "var(--lem)" },
+  { id: 1, title: "Sesi selesai", detail: "Speed Clash · XI IPA 2", icon: "check", tone: "teal" },
+  { id: 2, title: "6 soal perlu review", detail: "Hasil impor CSV Bab 3", icon: "alert", tone: "orange" },
+  { id: 3, title: "Smartboard terhubung", detail: "Ruang XI IPA 2", icon: "screen", tone: "blue" },
 ];
+
 const INVITES = [
-    { id: 1, initials: "GM", name: "[Guru Matematika]", detail: "Membagikan 30 soal Bab 2 Fungsi", color: "var(--mag)", light: true },
-    { id: 2, initials: "GF", name: "[Guru Fisika]", detail: "Mengajak menyusun soal lintas mapel", color: "var(--cyn)" },
+  { id: 1, initials: "GM", name: "[Guru Matematika]", detail: "Membagikan 30 soal Bab 2 Fungsi", tone: "pink" },
+  { id: 2, initials: "GF", name: "[Guru Fisika]", detail: "Mengajak menyusun soal lintas mapel", tone: "teal" },
 ];
-/* ---------- Papan Territory Grid (hero) ---------- */
-const GRID_SIZE = 25;
+
+const INITIAL_QUESTIONS = [
+  { id: 1, level: "C2", text: "Suku ke-5 barisan aritmetika 3, 7, 11, … adalah?", type: "Pilihan ganda", seconds: 20 },
+  { id: 2, level: "C3", text: "Jumlah 10 suku pertama deret 2 + 4 + 6 + … adalah?", type: "Pilihan ganda", seconds: 30 },
+  { id: 3, level: "C4", text: "Tabungan naik Rp5.000 per minggu dari Rp20.000. Kapan mencapai Rp100.000?", type: "Isian singkat", seconds: 45 },
+];
+
+/* ---------- Papan tim (hero) ---------- */
 const TEAMS = [
-    { name: "Tim A", cls: "a", color: "var(--mag)" },
-    { name: "Tim B", cls: "b", color: "var(--lem)" },
-    { name: "Tim C", cls: "d", color: "var(--cyn)" },
+  { key: "A", cls: "ta" },
+  { key: "B", cls: "tb" },
+  { key: "C", cls: "tc" },
+  { key: "D", cls: "td" },
 ];
-const emptyGrid = () => Array(GRID_SIZE).fill(-1);
-function useTerritoryGame(runId) {
-    const [cells, setCells] = useState(emptyGrid);
-    useEffect(() => {
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (reduce) {
-            const next = emptyGrid();
-            for (let i = 0; i < 14; i++)
-                next[Math.floor(Math.random() * GRID_SIZE)] = Math.floor(Math.random() * 3);
-            setCells(next);
-            return;
-        }
-        setCells(emptyGrid());
-        const timer = window.setInterval(() => {
-            setCells((prev) => {
-                const free = prev.flatMap((v, i) => (v === -1 ? [i] : []));
-                if (free.length === 0)
-                    return emptyGrid();
-                const pick = free[Math.floor(Math.random() * free.length)];
-                const next = [...prev];
-                next[pick] = Math.floor(Math.random() * 3);
-                return next;
-            });
-        }, 650);
-        return () => window.clearInterval(timer);
-    }, [runId]);
-    const scores = TEAMS.map((_, t) => cells.filter((c) => c === t).length * 10);
-    return { cells, scores };
+const CELLS = 12;
+const STAR = 5;
+const LETTER_AT = { 0: 0, 3: 1, 8: 2, 11: 3 }; // posisi petak yang menampilkan huruf tim
+
+const emptyBoard = () => Array(CELLS).fill(-1);
+const prefersReduced = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function useBoard(runId) {
+  const [cells, setCells] = useState(() => {
+    const b = emptyBoard();
+    if (prefersReduced()) {
+      for (let i = 0; i < 7; i++) {
+        const p = Math.floor(Math.random() * CELLS);
+        if (p !== STAR) b[p] = Math.floor(Math.random() * TEAMS.length);
+      }
+    }
+    return b;
+  });
+
+  useEffect(() => {
+    if (prefersReduced()) return;
+    const timer = window.setInterval(() => {
+      setCells((prev) => {
+        const free = prev.flatMap((v, i) => (v === -1 && i !== STAR ? [i] : []));
+        if (free.length === 0) return emptyBoard();
+        const next = [...prev];
+        next[free[Math.floor(Math.random() * free.length)]] = Math.floor(Math.random() * TEAMS.length);
+        return next;
+      });
+    }, 700);
+    return () => window.clearInterval(timer);
+  }, [runId]);
+
+  const scores = TEAMS.map((_, t) => cells.filter((c) => c === t).length * 10);
+  return { cells, scores };
 }
-/* ---------- Tema terang / gelap ---------- */
+
+/* ---------- Tema ---------- */
 function useTheme() {
-    const [override, setOverride] = useState(null);
-    const systemDark = typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const isDark = override ? override === "dark" : systemDark;
-    useEffect(() => {
-        if (override)
-            document.documentElement.dataset.theme = override;
-    }, [override]);
-    return { isDark, toggle: () => setOverride(isDark ? "light" : "dark") };
+  const [override, setOverride] = useState(null);
+  const systemDark =
+    typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const isDark = override ? override === "dark" : systemDark;
+  useEffect(() => {
+    if (override) document.documentElement.dataset.theme = override;
+  }, [override]);
+  return { isDark, toggle: () => setOverride(isDark ? "light" : "dark") };
 }
-/* ---------- Komponen kecil ---------- */
-function Rail() {
-    return (<nav className="rail" aria-label="Menu utama">
-      <div className="logo">AK</div>
-      {NAV.map((item) => (<a key={item.label} href={item.href} className={item.active ? "on" : undefined} aria-current={item.active ? "page" : undefined}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            {item.icon}
-          </svg>
-          {item.label}
-        </a>))}
-    </nav>);
-}
-function Hero() {
-    const [runId, setRunId] = useState(0);
-    const { cells, scores } = useTerritoryGame(runId);
-    return (<section className="box hero">
-      <div>
-        <h1>Jadikan Bab 3 arena yang bikin kelas rebutan jawab</h1>
-        <p>24 soal siap. Pilih mode, hubungkan smartboard, dan mulai pertandingan.</p>
-        <button className="go" type="button" onClick={() => setRunId((n) => n + 1)}>
-          Buat sesi game <span aria-hidden="true">▶</span>
+
+/* ---------- Komponen ---------- */
+function Header({ page, setPage, isDark, toggleTheme }) {
+  return (
+    <header className="top">
+      <div className="top__in">
+        <button className="brand" type="button" onClick={() => setPage("beranda")} aria-label="Ke Beranda">
+          <span className="brand__mark">D</span>
+          <span className="brand__name">DOLAN</span>
         </button>
-        <div className="score" aria-live="polite">
-          {TEAMS.map((team, i) => (<span key={team.name}>
-              <i style={{ background: team.color }}/>
-              {team.name} <b>{scores[i]}</b>
-            </span>))}
+
+        <nav className="tabs" aria-label="Menu utama">
+          {NAV.map((n) => (
+            <button
+              key={n.id}
+              type="button"
+              className={`tab${page === n.id ? " is-on" : ""}`}
+              aria-current={page === n.id ? "page" : undefined}
+              onClick={() => setPage(n.id)}
+            >
+              {n.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="me">
+          <button className="pill" type="button" onClick={toggleTheme}>
+            {isDark ? "Mode terang" : "Mode gelap"}
+          </button>
+          <div className="me__txt">
+            <b>[Nama Guru]</b>
+            <span>Matematika · SMA</span>
+          </div>
+          <div className="avatar">RZ</div>
         </div>
       </div>
-      <div className="grid" aria-hidden="true">
-        {cells.map((owner, i) => (<div key={i} className={owner === -1 ? "c" : `c ${TEAMS[owner].cls}`}/>))}
+    </header>
+  );
+}
+
+function BottomNav({ page, setPage }) {
+  return (
+    <nav className="bottom" aria-label="Menu utama">
+      {NAV.map((n) => (
+        <button
+          key={n.id}
+          type="button"
+          className={`bottom__item${page === n.id ? " is-on" : ""}`}
+          aria-current={page === n.id ? "page" : undefined}
+          onClick={() => setPage(n.id)}
+        >
+          <Icon name={n.id} size={22} />
+          <span>{n.short}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function Hero({ onCreate }) {
+  const [runId, setRunId] = useState(0);
+  const { cells, scores } = useBoard(runId);
+
+  const create = () => {
+    setRunId((n) => n + 1);
+    onCreate();
+  };
+
+  return (
+    <section className="card hero">
+      <div className="hero__txt">
+        <span className="tag">Beranda guru</span>
+        <h1>Ubah bab jadi arena kelas</h1>
+        <p>24 soal Bab 3 siap. Pilih mode, hubungkan smartboard, lalu mulai pertandingan.</p>
+        <button className="btn btn--yellow" type="button" onClick={create}>
+          Buat sesi game <Icon name="arrow" size={20} />
+        </button>
+        <div className="scores" aria-live="polite">
+          {TEAMS.map((t, i) => (
+            <span key={t.key} className={`score ${t.cls}`}>
+              Tim {t.key} <b>{scores[i]}</b>
+            </span>
+          ))}
+        </div>
       </div>
-    </section>);
+
+      <div className="board" aria-hidden="true">
+        {cells.map((owner, i) => {
+          const isStar = i === STAR;
+          const cls = isStar ? "cell cell--star" : owner === -1 ? "cell" : `cell ${TEAMS[owner].cls}`;
+          return (
+            <div key={i} className={cls}>
+              {isStar ? <Icon name="star" size={26} /> : LETTER_AT[i] !== undefined ? TEAMS[LETTER_AT[i]].key : null}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
-function Leaderboard() {
-    return (<section className="box lead">
-      <h2>Papan skor minggu ini</h2>
-      <ol className="lb">
-        {LEADERBOARD.map((row, i) => (<li key={row.name}>
-            <span className="rk">{i + 1}</span>
-            <b>{row.name}</b>
-            <em>{row.points}</em>
-          </li>))}
-      </ol>
-    </section>);
-}
+
 function StatCard({ stat }) {
-    return (<section className="box stat">
-      <div className="sub">{stat.label}</div>
-      <div className="n">
-        {stat.value} <small>{stat.unit}</small>
+  return (
+    <section className={`card stat tone-${stat.tone}`}>
+      <span className="chip-ic">
+        <Icon name={stat.icon} />
+      </span>
+      <div className="stat__body">
+        <h2>{stat.title}</h2>
+        <span className="muted">{stat.sub}</span>
+        <div className="meter">
+          <i style={{ width: `${stat.percent}%` }} />
+        </div>
+        <b className="stat__val">{stat.value}</b>
       </div>
-      <div className="meter">
-        <b style={{ width: `${stat.percent}%`, background: stat.color }}/>
-      </div>
-    </section>);
+    </section>
+  );
 }
-function ModeCard({ code, title, description, variant }) {
-    const [used, setUsed] = useState(false);
-    return (<section className={`box mode ${variant}`}>
-      <span className="big">{code}</span>
-      <div>
-        <h3>{title}</h3>
-        <p>{description}</p>
-      </div>
-      <button className={`use${used ? " on" : ""}`} type="button" onClick={() => setUsed((v) => !v)}>
-        {used ? "Terpakai" : "Pakai"}
-      </button>
-    </section>);
-}
-function QuestionList() {
-    return (<section className="box qs">
-      <div className="hd">
-        <h2>Soal terbaru · Bab 3</h2>
-        <button className="add" type="button">
-          + Tambah soal
+
+function ModeCard({ mode, active, onToggle }) {
+  return (
+    <section className={`card mode tone-${mode.tone}`}>
+      <span className="mode__code">{mode.code}</span>
+      <div className="mode__body">
+        <h2>{mode.title}</h2>
+        <p className="muted">{mode.desc}</p>
+        <button
+          className={`btn btn--sm${active ? " btn--ghost" : ""}`}
+          type="button"
+          aria-pressed={active}
+          onClick={onToggle}
+        >
+          {active ? "Terpakai ✓" : "Pakai"}
         </button>
       </div>
-      {QUESTIONS.map((q) => {
-            const badge = { background: q.color, color: q.light ? "#fff" : undefined };
-            return (<div className="q" key={q.id}>
-            <span className="lv" style={badge}>
-              {q.level}
+    </section>
+  );
+}
+
+function QuestionRow({ q, onSave }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(q.text);
+
+  const save = () => {
+    const t = draft.trim();
+    if (t) onSave(q.id, t);
+    else setDraft(q.text);
+    setEditing(false);
+  };
+
+  return (
+    <li className="q">
+      <span className={`lv lv-${q.level.toLowerCase()}`}>{q.level}</span>
+      <div className="q__txt">
+        {editing ? (
+          <input
+            className="input"
+            value={draft}
+            autoFocus
+            aria-label="Teks soal"
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && save()}
+          />
+        ) : (
+          <b>{q.text}</b>
+        )}
+        <span className="muted">{q.type}</span>
+      </div>
+      <span className="q__time">{q.seconds} dtk</span>
+      <button
+        className="btn btn--sm btn--ghost"
+        type="button"
+        onClick={() => (editing ? save() : (setDraft(q.text), setEditing(true)))}
+      >
+        {editing ? "Simpan" : "Edit"}
+      </button>
+    </li>
+  );
+}
+
+function QuestionList() {
+  const [questions, setQuestions] = useState(INITIAL_QUESTIONS);
+  const [adding, setAdding] = useState(false);
+  const [text, setText] = useState("");
+  const [level, setLevel] = useState("C2");
+
+  const add = () => {
+    const t = text.trim();
+    if (!t) return;
+    setQuestions((qs) => [...qs, { id: Date.now(), level, text: t, type: "Pilihan ganda", seconds: 30 }]);
+    setText("");
+    setAdding(false);
+  };
+
+  const save = (id, t) => setQuestions((qs) => qs.map((q) => (q.id === id ? { ...q, text: t } : q)));
+
+  return (
+    <section className="card qs">
+      <div className="qs__hd">
+        <h2>Soal terbaru · Bab 3</h2>
+        <button className="btn btn--sm" type="button" onClick={() => setAdding((v) => !v)}>
+          {adding ? "Tutup" : "+ Tambah soal"}
+        </button>
+      </div>
+
+      {adding && (
+        <div className="add">
+          <input
+            className="input"
+            placeholder="Tulis soal baru…"
+            value={text}
+            aria-label="Soal baru"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && add()}
+          />
+          <select className="input input--sel" value={level} aria-label="Level" onChange={(e) => setLevel(e.target.value)}>
+            {["C1", "C2", "C3", "C4", "C5", "C6"].map((l) => (
+              <option key={l}>{l}</option>
+            ))}
+          </select>
+          <button className="btn btn--sm btn--yellow" type="button" onClick={add}>
+            Simpan
+          </button>
+        </div>
+      )}
+
+      <ul className="qlist">
+        {questions.map((q) => (
+          <QuestionRow key={q.id} q={q} onSave={save} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ImportCard() {
+  const [cancelled, setCancelled] = useState(false);
+  return (
+    <section className="card imp">
+      <h2>Impor terakhir</h2>
+      <div className="imp__row">
+        <span className="csv">CSV</span>
+        <div className="imp__info">
+          <b>bank_soal_bab3_barisan_deret.csv</b>
+          <span className="muted">{cancelled ? "Impor dibatalkan" : "65% · 13 dari 20 soal"}</span>
+          <div className="meter meter--orange">
+            <i style={{ width: cancelled ? "0%" : "65%" }} />
+          </div>
+        </div>
+        <button className={`btn btn--sm${cancelled ? "" : " btn--red"}`} type="button" onClick={() => setCancelled((v) => !v)}>
+          {cancelled ? "Impor ulang" : "Batal"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function Notifications() {
+  return (
+    <section className="card">
+      <h2>Notifikasi</h2>
+      <ul className="plain">
+        {NOTICES.map((n) => (
+          <li className="row" key={n.id}>
+            <span className={`chip-ic tone-${n.tone}`}>
+              <Icon name={n.icon} />
             </span>
             <div>
-              <b>{q.text}</b>
-              <span className="sub">{q.type}</span>
+              <b>{n.title}</b>
+              <span className="muted">{n.detail}</span>
             </div>
-            <span className="tm">{q.seconds} dtk</span>
-            <button className="ed" type="button">
-              Edit
-            </button>
-          </div>);
-        })}
-    </section>);
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
-function ImportCard() {
-    const [cancelled, setCancelled] = useState(false);
-    return (<section className="box imp">
-      <h2>Impor terakhir</h2>
-      <div className="f">
-        <b>bank_soal_bab3_barisan_deret.csv</b>
-        <span className="sub">{cancelled ? "Impor dibatalkan" : "13 dari 20 soal"}</span>
-      </div>
-      <div className="meter">
-        <b style={{ width: cancelled ? "0%" : "65%", background: "var(--ora)", transition: "width .4s" }}/>
-      </div>
-      <button className="stop" type="button" onClick={() => setCancelled((v) => !v)}>
-        {cancelled ? "Impor ulang" : "Batalkan impor"}
-      </button>
-    </section>);
-}
-function Notifications() {
-    return (<section className="box">
-      <h2>Notifikasi</h2>
-      {NOTICES.map((n) => (<div className="n-row" key={n.id}>
-          <span className="ic" style={{ background: n.color }}>
-            {n.icon}
-          </span>
-          <div>
-            <b>{n.title}</b>
-            <span className="sub">{n.detail}</span>
-          </div>
-        </div>))}
-    </section>);
-}
+
 function TipCard() {
-    return (<section className="box tip">
+  return (
+    <section className="card tip">
       <h2>Tips hari ini</h2>
       <b>Campur level Bloom</b>
-      <div className="sub">Siapkan 1 soal C4 tiap 3 soal C1–C2 supaya siswa tidak hanya adu cepat.</div>
-    </section>);
+      <p>Siapkan 1 soal C4 tiap 3 soal C1–C2 supaya siswa tidak hanya adu cepat.</p>
+    </section>
+  );
 }
+
 function InviteRow({ invite }) {
-    const [accepted, setAccepted] = useState(false);
-    return (<div className="share">
-      <span className="ic" style={{ background: invite.color, color: invite.light ? "#fff" : undefined }}>
-        {invite.initials}
-      </span>
-      <div>
+  const [accepted, setAccepted] = useState(false);
+  return (
+    <li className="row">
+      <span className={`chip-ic chip-ic--round tone-${invite.tone}`}>{invite.initials}</span>
+      <div className="row__grow">
         <b>{invite.name}</b>
-        <span className="sub">{invite.detail}</span>
+        <span className="muted">{invite.detail}</span>
       </div>
-      <button className="acc" type="button" disabled={accepted} onClick={() => setAccepted(true)}>
+      <button className="btn btn--sm" type="button" disabled={accepted} onClick={() => setAccepted(true)}>
         {accepted ? "Diterima" : "Terima"}
       </button>
-    </div>);
+    </li>
+  );
 }
+
 function Invites() {
-    return (<section className="box">
+  return (
+    <section className="card">
       <h2>Ajakan berbagi soal</h2>
-      {INVITES.map((inv) => (<InviteRow key={inv.id} invite={inv}/>))}
-    </section>);
+      <ul className="plain">
+        {INVITES.map((inv) => (
+          <InviteRow key={inv.id} invite={inv} />
+        ))}
+      </ul>
+    </section>
+  );
 }
+
+function Placeholder({ title, onBack }) {
+  return (
+    <section className="card empty">
+      <h1>{title}</h1>
+      <p className="muted">Halaman ini belum dibuat. Untuk sekarang, semua fitur ada di Beranda.</p>
+      <button className="btn btn--yellow" type="button" onClick={onBack}>
+        Kembali ke Beranda
+      </button>
+    </section>
+  );
+}
+
 /* ---------- Halaman utama ---------- */
 export default function App() {
-    const { isDark, toggle } = useTheme();
-    return (<div className="shell">
-      <Rail />
+  const { isDark, toggle } = useTheme();
+  const [page, setPage] = useState("beranda");
+  const [activeMode, setActiveMode] = useState(null);
+  const [toast, setToast] = useState("");
 
-      <div>
-        <header className="bar">
-          <div className="hi">
-            Selamat datang kembali, <b>[Nama Guru]</b>
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(""), 2800);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const TEMPLATE_BY_MODE = { sc: "speed", tg: "territory" };
+
+  const openCreateSession = () => setPage("buat-sesi");
+
+  const handleLaunch = (s) => setToast(`Sesi dibuat · kode ${s.code} · ${s.template}`);
+
+  const current = NAV.find((n) => n.id === page);
+
+  return (
+    <div className="app">
+      <Header page={page} setPage={setPage} isDark={isDark} toggleTheme={toggle} />
+
+      <main className="main">
+        {page === "buat-sesi" ? (
+          <BuatSesi
+            key={activeMode ?? "none"}
+            initialTemplate={TEMPLATE_BY_MODE[activeMode] ?? "speed"}
+            onBack={() => setPage("bank")}
+            onLaunch={handleLaunch}
+          />
+        ) : page === "bank" ? (
+          <BankSoal onUseInSession={() => setPage("buat-sesi")} onToast={setToast} />
+        ) : page !== "beranda" ? (
+          <Placeholder title={current.label} onBack={() => setPage("beranda")} />
+        ) : (
+          <div className="layout">
+            <div className="col">
+              <Hero onCreate={openCreateSession} />
+
+              <div className="stats">
+                {STATS.map((s) => (
+                  <StatCard key={s.id} stat={s} />
+                ))}
+              </div>
+
+              <div className="modes">
+                {MODES.map((m) => (
+                  <ModeCard
+                    key={m.id}
+                    mode={m}
+                    active={activeMode === m.id}
+                    onToggle={() => setActiveMode(activeMode === m.id ? null : m.id)}
+                  />
+                ))}
+              </div>
+
+              <QuestionList />
+              <ImportCard />
+            </div>
+
+            <aside className="col">
+              <Notifications />
+              <TipCard />
+              <Invites />
+            </aside>
           </div>
-          <div className="who">
-            <button className="chip" type="button" onClick={toggle}>
-              {isDark ? "Mode terang" : "Mode gelap"}
-            </button>
-            <span className="chip">Matematika · SMA</span>
-            <div className="av">RZ</div>
-          </div>
-        </header>
+        )}
+      </main>
 
-        <div className="bento">
-          <Hero />
-          <Leaderboard />
+      <BottomNav page={page} setPage={setPage} />
 
-          {STATS.map((s) => (<StatCard key={s.label} stat={s}/>))}
-
-          <ModeCard variant="sc" code="SC" title="Speed Clash" description="Adu cepat menjawab benar. Cocok untuk pemanasan."/>
-          <ModeCard variant="tg" code="TG" title="Territory Grid" description="Tim merebut petak. Petak sulit bernilai lebih tinggi."/>
-
-          <QuestionList />
-
-          <aside className="side">
-            <ImportCard />
-            <Notifications />
-            <TipCard />
-            <Invites />
-          </aside>
-        </div>
+      <div className={`toast${toast ? " is-on" : ""}`} role="status" aria-live="polite">
+        {toast}
       </div>
-    </div>);
+    </div>
+  );
 }

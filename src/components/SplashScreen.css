@@ -1,0 +1,110 @@
+.splash-screen {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  overflow: hidden;
+  background: #1688ef;
+  container-type: size;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.splash-screen--hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Kanvas gambar: meniru "object-fit: cover" supaya bar selalu pas di atas gambar */
+.splash-stage {
+  --ratio: 1.7768;
+  --bar-left: 47.129%;
+  --bar-top: 82.997%;
+  --bar-w: 34.031%;
+  --bar-h: 5.313%;
+
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, calc(100cqh * var(--ratio)));
+  height: max(100cqh, calc(100cqw / var(--ratio)));
+  transform: translate(-50%, -50%);
+  background: url('/images/splash-landscape.png') center / 100% 100% no-repeat;
+}
+
+@media (max-width: 700px) {
+  .splash-stage {
+    --ratio: 0.4626;
+    --bar-left: 15.475%;
+    --bar-top: 85.466%;
+    --bar-w: 68.464%;
+    --bar-h: 2.657%;
+
+    background-image: url('/images/splash-portrait.png');
+  }
+}
+
+/* Jalur bar: menutup bar statis bawaan gambar */
+.splash-bar {
+  position: absolute;
+  left: var(--bar-left);
+  top: var(--bar-top);
+  width: var(--bar-w);
+  height: var(--bar-h);
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #03205c 0%, #0d3688 35%, #153c9a 100%);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* Isi bar: kuning, bergaris, dan terus bertambah */
+.splash-bar__fill {
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.28) 25%,
+      transparent 25%,
+      transparent 50%,
+      rgba(255, 255, 255, 0.28) 50%,
+      rgba(255, 255, 255, 0.28) 75%,
+      transparent 75%
+    ),
+    linear-gradient(180deg, #ffe27a 0%, #ffc21f 45%, #f59a0a 100%);
+  background-size: 40px 40px, 100% 100%;
+  box-shadow:
+    inset 0 3px 3px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 3px rgba(180, 90, 0, 0.35);
+  animation:
+    splash-load var(--duration, 2800ms) ease-out forwards,
+    splash-stripes 0.9s linear infinite;
+}
+
+@keyframes splash-load {
+  0% { width: 0; }
+  25% { width: 30%; }
+  55% { width: 62%; }
+  85% { width: 90%; }
+  100% { width: 100%; }
+}
+
+@keyframes splash-stripes {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 40px 0, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-bar__fill {
+    animation: splash-load var(--duration, 2800ms) linear forwards;
+  }
+}
+
+.splash-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
