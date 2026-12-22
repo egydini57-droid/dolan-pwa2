@@ -1,0 +1,1 @@
+export default function Toggle({ checked, onChange, label = 'Aktif' }) { return <label><input type="checkbox" checked={checked} onChange={(event) => onChange?.(event.target.checked)} />{label}</label>; }

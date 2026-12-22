@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import { authGuru } from '../middleware/authGuru.js';
+import * as controller from '../controllers/sesi.controller.js';
+const router = Router();
+router.use(authGuru);
+router.get('/', controller.daftar);
+router.post('/', controller.buat);
+router.get('/:id', controller.detail);
+router.put('/:id', controller.ubah);
+router.delete('/:id', controller.hapus);
+export default router;

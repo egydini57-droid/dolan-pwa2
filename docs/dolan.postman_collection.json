@@ -1,0 +1,41 @@
+{
+  "info": {
+    "name": "DOLAN API",
+    "description": "Koleksi awal untuk health check dan kontrak API DOLAN. Endpoint lain ditambahkan saat backend diimplementasikan.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Cek API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/health", "host": ["{{baseUrl}}"], "path": ["api", "health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mobile (kontrak awal)",
+      "item": [
+        {
+          "name": "Masuk dengan kode kelas dan NIS",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"kodeKelas\": \"KLS-7Q2\",\n  \"nis\": \"20261040\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/mobile/masuk", "host": ["{{baseUrl}}"], "path": ["api", "mobile", "masuk"] },
+            "description": "Kontrak awal; endpoint belum tersedia di backend."
+          }
+        }
+      ]
+    }
+  ]
+}

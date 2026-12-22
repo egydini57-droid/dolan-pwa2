@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { authGuru } from '../middleware/authGuru.js';
+import * as controller from '../controllers/kuis.controller.js';
+import * as soalController from '../controllers/soal.controller.js';
+const router = Router();
+router.use(authGuru);
+router.get('/:id/soal', soalController.daftar);
+router.post('/:id/soal', soalController.buat);
+router.get('/', controller.daftar);
+router.post('/', controller.buat);
+router.get('/:id', controller.detail);
+router.put('/:id', controller.ubah);
+router.delete('/:id', controller.hapus);
+export default router;

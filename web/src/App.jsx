@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import BuatSesi from "./components/BuatSesi";
 import BankSoal from "./components/BankSoal";
+import SesiGamePage from "./pages/guru/SesiGamePage";
+import KelasSiswaPage from "./pages/guru/KelasSiswaPage";
 
 /* ---------- Data ---------- */
 const NAV = [
@@ -12,6 +14,29 @@ const NAV = [
   { id: "laporan", label: "Laporan", short: "Laporan" },
   { id: "atur", label: "Pengaturan", short: "Atur" },
 ];
+
+const PAGE_BY_PATH = {
+  "/guru": "beranda",
+  "/guru/beranda": "beranda",
+  "/guru/bank-soal": "bank",
+  "/guru/sesi": "sesi",
+  "/guru/sesi/baru": "buat-sesi",
+  "/guru/kelas": "kelas",
+  "/guru/laporan": "laporan",
+  "/guru/pengaturan": "atur",
+};
+
+const PATH_BY_PAGE = {
+  beranda: "/guru",
+  bank: "/guru/bank-soal",
+  sesi: "/guru/sesi",
+  kelas: "/guru/kelas",
+  laporan: "/guru/laporan",
+  atur: "/guru/pengaturan",
+  "buat-sesi": "/guru/sesi/baru",
+};
+
+const pageForPath = (path) => PAGE_BY_PATH[path] ?? (path.includes("/soal/") ? "bank" : "beranda");
 
 const ICONS = {
   beranda: <path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
@@ -471,9 +496,15 @@ function Placeholder({ title, onBack }) {
 /* ---------- Halaman utama ---------- */
 export default function App() {
   const { isDark, toggle } = useTheme();
-  const [page, setPage] = useState("beranda");
+  const [page, setPage] = useState(() => pageForPath(window.location.pathname));
   const [activeMode, setActiveMode] = useState(null);
   const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    const syncPage = () => setPage(pageForPath(window.location.pathname));
+    window.addEventListener("popstate", syncPage);
+    return () => window.removeEventListener("popstate", syncPage);
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -483,14 +514,49 @@ export default function App() {
 
   const TEMPLATE_BY_MODE = { sc: "speed", tg: "territory" };
 
-  const openCreateSession = () => setPage("buat-sesi");
+  const setPageAndUrl = (nextPage) => {
+    const path = PATH_BY_PAGE[nextPage];
+    if (path && path !== window.location.pathname) window.history.pushState({}, "", path);
+    setPage(nextPage);
+  };
+
+  const openCreateSession = () => setPageAndUrl("buat-sesi");
 
   const handleLaunch = (s) => setToast(`Sesi dibuat · kode ${s.code} · ${s.template}`);
+
+  const navigateFromSessions = (path) => {
+    if (PAGE_BY_PATH[path]) {
+      setPageAndUrl(PAGE_BY_PATH[path]);
+      return;
+    }
+    window.history.pushState({}, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  };
+
+  const navigateTab = (id) => setPageAndUrl(id);
+
 
   const current = NAV.find((n) => n.id === page);
 
   return (
-    <div className="app">
+    <div className="app app--sidebar-layout">
+      <aside className="dashboard-sidebar">
+        <a className="dashboard-brand" href="/guru" onClick={(event) => { event.preventDefault(); navigateTab("beranda"); }}>
+          <span className="dashboard-brand__mark">D</span><span><b>DOLAN</b><small>PWA</small></span>
+        </a>
+        <button className="dashboard-logout" type="button" onClick={() => setToast("Fitur keluar akun belum dihubungkan.")}>↪ Keluar dari akun</button>
+        <p className="dashboard-sidebar__label">MENU GURU</p>
+        <nav className="dashboard-sidebar__nav" aria-label="Menu guru">
+          {NAV.map((item) => (
+            <button key={item.id} type="button" className={page === item.id ? "is-active" : ""} onClick={() => navigateTab(item.id)}>
+              <span aria-hidden="true">{item.id === "beranda" ? "⌂" : item.id === "bank" ? "▤" : item.id === "sesi" ? "◉" : item.id === "kelas" ? "♧" : item.id === "laporan" ? "▥" : "⚙"}</span>{item.label}
+            </button>
+          ))}
+        </nav>
+        <button className="dashboard-sidebar__create" type="button" onClick={openCreateSession}>＋ Buat sesi game</button>
+      </aside>
+
+      <div className="dashboard-content">
       <Header page={page} setPage={setPage} isDark={isDark} toggleTheme={toggle} />
 
       <main className="main">
@@ -498,13 +564,17 @@ export default function App() {
           <BuatSesi
             key={activeMode ?? "none"}
             initialTemplate={TEMPLATE_BY_MODE[activeMode] ?? "speed"}
-            onBack={() => setPage("bank")}
+            onBack={() => setPageAndUrl("bank")}
             onLaunch={handleLaunch}
           />
         ) : page === "bank" ? (
-          <BankSoal onUseInSession={() => setPage("buat-sesi")} onToast={setToast} />
+          <BankSoal onUseInSession={() => setPageAndUrl("buat-sesi")} onToast={setToast} />
+        ) : page === "sesi" ? (
+          <SesiGamePage navigate={navigateFromSessions} />
+        ) : page === "kelas" ? (
+          <KelasSiswaPage />
         ) : page !== "beranda" ? (
-          <Placeholder title={current.label} onBack={() => setPage("beranda")} />
+          <Placeholder title={current.label} onBack={() => setPageAndUrl("beranda")} />
         ) : (
           <div className="layout">
             <div className="col">
@@ -540,10 +610,11 @@ export default function App() {
         )}
       </main>
 
-      <BottomNav page={page} setPage={setPage} />
+      <BottomNav page={page} setPage={navigateTab} />
 
       <div className={`toast${toast ? " is-on" : ""}`} role="status" aria-live="polite">
         {toast}
+      </div>
       </div>
     </div>
   );

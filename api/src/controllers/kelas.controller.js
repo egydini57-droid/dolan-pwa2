@@ -1,0 +1,1 @@
+export { notImplemented as daftar, notImplemented as buat, notImplemented as detail, notImplemented as ubah, notImplemented as hapus, notImplemented as daftarSiswa, notImplemented as tambahSiswa } from './notImplemented.js';

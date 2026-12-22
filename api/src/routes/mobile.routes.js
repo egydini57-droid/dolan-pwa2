@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { authSiswa } from '../middleware/authSiswa.js';
+import * as controller from '../controllers/mobile.controller.js';
+const router = Router();
+router.post('/masuk', controller.masuk);
+router.use(authSiswa);
+router.get('/beranda', controller.beranda);
+router.post('/sesi/gabung', controller.gabungSesi);
+router.get('/latihan', controller.daftarLatihan);
+router.post('/latihan/:kuisId/mulai', controller.mulaiLatihan);
+router.post('/latihan/percobaan/:id/jawab', controller.jawabLatihan);
+router.get('/latihan/percobaan/:id/hasil', controller.hasilLatihan);
+router.get('/peringkat', controller.peringkat);
+export default router;

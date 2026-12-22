@@ -1,16 +1,46 @@
-# React + Vite
+# DOLAN
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+DOLAN (Digital Olah Logika Ajar Nusantara) adalah aplikasi pembelajaran berbasis kuis untuk guru dan siswa. Repo ini menampung frontend React, kerangka REST API, dan dokumentasi integrasi untuk tim mobile.
 
-Currently, two official plugins are available:
+## Struktur proyek
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```text
+dolan-pwa2/
+├── api/                 # Backend REST, database, dan realtime
+│   ├── database/        # Schema dan seed SQL
+│   └── src/realtime/    # Integrasi event realtime
+├── web/                 # React + Vite
+├── docs/                # Kontrak API, event, dan Postman
+└── README.md
+```
 
-## React Compiler
+Rincian rancangan ada di [STRUKTUR-CODEBASE-DOLAN.md](./STRUKTUR-CODEBASE-DOLAN.md). Kontrak endpoint dan event untuk integrasi mobile tersedia di folder `docs/`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Menjalankan web
 
-## Expanding the ESLint configuration
+```bash
+cd web
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Perintah build dan lint juga dijalankan dari folder `web/` dengan `npm run build` dan `npm run lint`.
+
+## Komponen
+
+- `web/`: dashboard guru dan pengalaman smartboard berbasis React/Vite.
+- `api/`: tempat implementasi API Node.js, database MySQL, dan Socket.io.
+- `docs/API.md`: kontrak endpoint REST untuk web dan aplikasi mobile.
+- `docs/EVENTS.md`: rancangan komunikasi realtime.
+- `docs/dolan.postman_collection.json`: koleksi request API untuk Postman.
+
+## Menjalankan API
+
+```bash
+cd api
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+Siapkan MySQL, lalu jalankan `api/database/schema.sql` dan `api/database/seed.sql`. Route API sudah disusun; controller fitur masih mengembalikan `501` sampai logika tiap endpoint dibuat. Endpoint pemeriksaan `GET /api/health` sudah aktif.
