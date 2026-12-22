@@ -13,7 +13,5 @@ export default function Sidebar({ onLogout }) {
     <nav aria-label="Navigasi dashboard guru">
       {links.map(([to, icon, label], index) => <NavLink key={to} end={index === 0} to={to} className={({ isActive }) => `guru-sidebar__link${isActive ? ' is-active' : ''}`}><span aria-hidden="true">{icon}</span><b>{label}</b></NavLink>)}
     </nav>
-    <NavLink className="guru-sidebar__create" to="/guru/sesi/baru">＋ Buat sesi game</NavLink>
-    <a className="guru-sidebar__arena" href="/arena">▣ Buka smartboard</a>
   </aside>;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ambilKelas, ambilLaporan, ambilSiswa, tambahSiswa } from '../../services/api.js';
+import { ambilKelas, ambilLaporan } from '../../services/api.js';
 import SesiTable from '../../components/guru/SesiTable.jsx';
-import SiswaTable from '../../components/guru/SiswaTable.jsx';
+export { default as ClassesPage } from './ClassesPage.jsx';
 
 const Icon = ({ name }) => name === 'star' ? <span aria-hidden="true">☆</span> : null;
 
@@ -19,23 +19,6 @@ export function SessionsPage({ onCreate, sessions, onToast }) {
       <SesiTable sessions={visible} onToast={onToast} />
     </section>
   </div>;
-}
-
-const START_STUDENTS = [{name:"Alya Putri",id:"24001",score:92,attendance:"Aktif"},{name:"Bima Pratama",id:"24002",score:84,attendance:"Aktif"},{name:"Citra Maharani",id:"24003",score:76,attendance:"Aktif"},{name:"Daffa Ramadhan",id:"24004",score:68,attendance:"Aktif"}];
-export function ClassesPage({onToast}) {
-  const [selected,setSelected]=useState("XI IPA 2"); const [selectedId,setSelectedId]=useState(null); const [query,setQuery]=useState(""); const [students,setStudents]=useState(START_STUDENTS); const [classes,setClasses]=useState(["X IPA 1","X IPA 2","XI IPA 1","XI IPA 2","XII IPA 1"].map((nama)=>({nama,jumlahSiswa:28}))); const [adding,setAdding]=useState(false); const [name,setName]=useState(""); const [nis,setNis]=useState("");
-  useEffect(()=>{if(!localStorage.getItem('dolan-token'))return;ambilKelas().then((rows)=>{setClasses(rows);const active=rows.find((item)=>item.nama===selected)||rows[0];if(active){setSelected(active.nama);setSelectedId(active.id);}}).catch((e)=>onToast(e.message));},[]);
-  useEffect(()=>{if(!selectedId)return;ambilSiswa(selectedId).then((rows)=>setStudents(rows.map((s)=>({name:s.nama,id:s.nis,score:0,attendance:'Aktif'})))).catch((e)=>onToast(e.message));},[selectedId]);
-  const shown=students.filter((s)=>s.name.toLowerCase().includes(query.toLowerCase())||String(s.id).includes(query));
-  const selectClass=(item)=>{setSelected(item.nama);setSelectedId(item.id||null);if(!item.id)setStudents(START_STUDENTS);};
-  const add=async()=>{if(!name.trim()||!nis.trim())return;try{if(selectedId&&localStorage.getItem('dolan-token'))await tambahSiswa(selectedId,{nama:name.trim(),nis:nis.trim()});setStudents((all)=>[...all,{name:name.trim(),id:nis.trim(),score:0,attendance:'Baru'}]);setName('');setNis('');setAdding(false);onToast('Siswa berhasil ditambahkan');}catch(e){onToast(e.message)}};
-  return <div className="management-page"><PageHeading eyebrow="Komunitas kelas" title="Kelas & siswa" desc="Atur rombongan belajar dan pantau perkembangan siswa di kelas." action={<button className="btn btn--yellow" onClick={()=>setAdding(!adding)}>+ Tambah siswa</button>} />
-    <div className="class-layout"><aside className="card class-list"><div className="section-heading"><h2>Kelas saya</h2><button className="link" onClick={()=>onToast('Pembuatan kelas tersedia melalui API: POST /api/kelas')}>+ Kelas</button></div>{classes.map((item)=><button key={item.id||item.nama} className={`class-option${selected===item.nama?" is-on":""}`} onClick={()=>selectClass(item)}><span className="class-icon">{item.nama.slice(0,1)}</span><span><b>{item.nama}</b><small>{item.jumlahSiswa||0} siswa · Matematika</small></span><span>›</span></button>)}</aside>
-    <section className="card student-card"><div className="section-heading"><div><h2>{selected}</h2><span className="muted">Semester Ganjil 2026/2027 · {classes.find((item)=>item.nama===selected)?.jumlahSiswa||students.length} siswa</span></div><button className="btn btn--sm btn--ghost" onClick={()=>onToast(`Bagikan kode kelas melalui API`)}>Bagikan kode</button></div>
-      {adding&&<div className="add"><input className="input" placeholder="Nama siswa" value={name} onChange={e=>setName(e.target.value)}/><input className="input" placeholder="NIS" value={nis} onChange={e=>setNis(e.target.value)} onKeyDown={e=>e.key==='Enter'&&add()}/><button className="btn btn--sm btn--yellow" onClick={add}>Simpan siswa</button></div>}
-      <div className="filter-row"><input className="input" placeholder="Cari nama atau nomor induk…" value={query} onChange={e=>setQuery(e.target.value)}/></div>
-      <SiswaTable students={shown} />
-    </section></div></div>;
 }
 
 export function ReportsPage({onToast}){const [period,setPeriod]=useState("7 hari terakhir");const [bloom,setBloom]=useState([]);useEffect(()=>{if(!localStorage.getItem('dolan-token'))return;ambilKelas().then((rows)=>rows[0]&&ambilLaporan(rows[0].id)).then((result)=>result&&setBloom(result.akurasiBloom)).catch((e)=>onToast(e.message));},[]);const topics=bloom.length?bloom.map((item)=>[`Level ${item.bloom}`,Number(item.persenBenar)||0]):[["Barisan dan deret",82],["Fungsi",74],["Eksponen",68],["Peluang",91]];return <div className="management-page"><PageHeading eyebrow="Analitik pembelajaran" title="Laporan" desc="Ringkasan partisipasi dan pemahaman siswa dari sesi game." action={<select className="input input--sel" value={period} onChange={e=>setPeriod(e.target.value)}><option>7 hari terakhir</option><option>30 hari terakhir</option><option>Semester ini</option></select>} />
