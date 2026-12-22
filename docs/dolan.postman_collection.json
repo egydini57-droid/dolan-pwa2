@@ -1,0 +1,19 @@
+{
+  "info": { "name": "Dolan PWA API", "description": "API dashboard guru, smartboard, dan aplikasi siswa. Atur baseUrl dan token setelah login.", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [ { "key": "baseUrl", "value": "http://localhost:3000/api" }, { "key": "token", "value": "" }, { "key": "kelasId", "value": "1" }, { "key": "kuisId", "value": "1" } ],
+  "item": [
+    { "name": "Health", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+    { "name": "Guru", "item": [
+      { "name": "Login", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"email\":\"guru@dolanpwa.test\",\"password\":\"password\"}" }, "url": "{{baseUrl}}/auth/login" } },
+      { "name": "Kelas", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/kelas" } },
+      { "name": "Kuis", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/kuis" } },
+      { "name": "Buat sesi", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"nama\":\"Latihan Barisan\",\"kelasId\":{{kelasId}},\"kuisId\":{{kuisId}},\"template\":\"speed_clash\",\"mode\":\"latihan\"}" }, "url": "{{baseUrl}}/sesi" } },
+      { "name": "Sesi", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/sesi" } }
+    ] },
+    { "name": "Mobile", "item": [
+      { "name": "Masuk siswa", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"kodeKelas\":\"KLS-7Q2\",\"nis\":\"20261001\"}" }, "url": "{{baseUrl}}/mobile/masuk" } },
+      { "name": "Beranda siswa", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/mobile/beranda" } },
+      { "name": "Latihan tersedia", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/mobile/latihan" } }
+    ] }
+  ]
+}
